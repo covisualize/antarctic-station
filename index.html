@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Antarctic Research Station – Blizzard</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  #stage{position:absolute;overflow:hidden;background:#dfe3e6}
+  canvas{display:block}
+  #hint{position:absolute;top:5%;left:50%;transform:translateX(-50%);background:rgba(20,24,28,.88);color:#fff;padding:12px 28px;border-radius:4px;font-size:15px;box-shadow:0 2px 12px rgba(0,0,0,.25);white-space:nowrap;transition:opacity .4s;opacity:0;pointer-events:none}
+  #hint kbd{border:1px solid #fff;border-radius:3px;padding:2px 6px;margin-left:6px;font:inherit}
+  #hud{position:absolute;top:16px;right:16px;display:flex;gap:8px}
+  #hud button{background:rgba(40,44,48,.85);color:#fff;border:0;border-radius:999px;padding:6px 14px;font-size:12px;cursor:pointer}
+  #hud button:focus-visible{outline:2px solid #fff}
+  #credit{position:absolute;right:16px;bottom:10px;color:rgba(70,74,78,.8);font-size:11px}
+  #caption{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);max-width:70%;text-align:center;color:#fff;background:rgba(20,24,28,.65);padding:8px 16px;border-radius:4px;font-size:15px;opacity:0;transition:opacity .5s}
+  #start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(223,227,230,.5);color:#20262b;text-align:center;cursor:pointer}
+  #start h1{font-weight:300;letter-spacing:.08em;margin:0 0 8px}
+  #start p{margin:4px 0;opacity:.8}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hint">Antarctic station – to show your cursor, press <kbd>esc</kbd></div>
+  <div id="hud"><button id="qual">Quality: High</button><button id="snd" aria-pressed="false">Sound off</button><button id="pause" aria-pressed="false">Pause</button></div>
+  <div id="caption" role="status"></div>
+  <div id="credit">Fictional station · synthesised sound</div>
+  <div id="start"><div><h1>ANTARCTIC STATION</h1><p>Click to enter the storm</p><p>WASD move · mouse look · Shift run · Q quality · Esc release cursor</p><p>Releasing the cursor resumes the guided walk</p></div></div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>addEventListener('error',e=>{document.title='ERR: '+e.message;console.error('PAGEERR',e.message,e.filename,e.lineno)})</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

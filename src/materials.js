@@ -1,5 +1,6 @@
 /** Shared materials, snow-caking shader patch, glow billboards, canvas textures. */
 import * as THREE from 'three';
+import { bindAir } from './fog.js';
 
 /** World-space wind vector (units/s) blowing toward -x, +z. */
 export const WIND = new THREE.Vector3(-9, -1.2, 4);
@@ -24,6 +25,7 @@ export const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, ro
 export function snowify(m, amount = 1) {
   m.userData.snow = { value: amount };
   m.onBeforeCompile = (sh) => {
+    bindAir(sh);
     sh.uniforms.uSnow = m.userData.snow;
     sh.uniforms.uWindDir = { value: WIND_DIR };
     const noise = `

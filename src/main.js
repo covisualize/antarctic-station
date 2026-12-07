@@ -1,5 +1,6 @@
 import './fog.js';                                   // must be first: patches fog shader chunks
 import * as THREE from 'three';
+import { fogTime } from './fog.js';
 import { fogU } from './materials.js';
 import { createWorld } from './world.js';
 import { createSnow } from './snow.js';
@@ -81,7 +82,8 @@ function frame() {
   const dt = paused ? 0 : Math.min(clock.getDelta(), 0.05); if (paused) clock.getDelta();
   time += dt;
   const gust = Math.max(0, 0.45 + 0.35 * Math.sin(time * 0.45) + 0.25 * Math.sin(time * 1.2 + 2) + 0.12 * Math.sin(time * 3.1));
-  scene.fog.density = fogU.value = 0.024 + gust * 0.012;
+  scene.fog.density = fogU.value = 0.032 + gust * 0.012;
+  fogTime.value = time;
   rig.update(dt, time);
   const cam = camera.position;
   world.update(cam); snow.update(time, cam, gust, W * renderer.getPixelRatio(), H * renderer.getPixelRatio(), world.hAt(cam.x, cam.z));

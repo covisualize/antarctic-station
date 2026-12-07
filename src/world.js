@@ -32,7 +32,7 @@ export function createWorld(scene, renderer) {
   // sky dome (follows camera)
   const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 12), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uH: { value: FOG_COLOR }, uT: { value: new THREE.Color(0xc5ced6) }, uSun: { value: new THREE.Vector3(-0.5, 0.7, 0.35).normalize() } },
+    uniforms: { uH: { value: FOG_COLOR }, uT: { value: new THREE.Color(0xf3f6f8) }, uSun: { value: new THREE.Vector3(-0.5, 0.7, 0.35).normalize() } },
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: `uniform vec3 uH,uT,uSun; varying vec3 vD;
       void main(){ float g = pow(clamp(vD.y,0.0,1.0),0.45); vec3 c = mix(uH,uT,g);

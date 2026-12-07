@@ -56,7 +56,7 @@ export function createTractor(scene) {
   const steel = snowify(std(0x6e757b, { roughness: 0.45, metalness: 0.8 }), 0.6);
   const dark = std(0x0e1012, { roughness: 0.6 });
   const glass = std(0x1b242b, { roughness: 0.08, metalness: 0.7, envMapIntensity: 1 });
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff4d6 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0x3a342c, emissive: 0xfff0c4, emissiveIntensity: 0.55, roughness: 0.45 });
   const warn = new THREE.MeshBasicMaterial({ color: 0xffb020 });
 
   for (const s of [-1, 1]) { const t = makeTrack(rubber, steel); t.position.set(0, 0.65, s * 1.6); g.add(t); }
@@ -71,7 +71,7 @@ export function createTractor(scene) {
   for (let i = 0; i < 7; i++) box(0.08, 0.04, 1.8, steel, 2.76, 2.5 + i * 0.09, 0, g);
   for (const s of [-1, 1]) {
     const l = cyl(0.17, 0.12, lampMat, 2.74, 2.95, s * 0.95, g, 16); l.rotation.z = Math.PI / 2;
-    const gl = glow(1.8, 0xfff1c8, 0.55); gl.position.set(2.9, 2.95, s * 0.95); g.add(gl);
+    const gl = glow(0.7, 0xfff1c8, 0.4); gl.position.set(2.9, 2.95, s * 0.95); g.add(gl);
   }
   // number plate + side decals
   const plate = canvasTex(256, 96, (c, w, h) => { c.fillStyle = '#f0c010'; c.fillRect(0, 0, w, h); c.fillStyle = '#111'; c.font = 'bold 64px Arial'; c.textAlign = 'center'; c.fillText('SC-07', w / 2, 68); });
@@ -99,16 +99,16 @@ export function createTractor(scene) {
   for (let i = 0; i < 5; i++) {
     const z = -0.88 + i * 0.44;
     box(0.06, 0.1, 0.3, lampMat, 0.87, 4.55, z, g);
-    const gl = glow(1.5, 0xfff1c8, 0.4); gl.position.set(1.0, 4.55, z); g.add(gl);
+    const gl = glow(0.45, 0xfff1c8, 0.28); gl.position.set(1.0, 4.55, z); g.add(gl);
   }
   for (const s of [-1, 1]) { cyl(0.02, 2.2, steel, -0.5, 4.6, s * 1.15, g, 6).rotation.z = Math.PI / 2; for (const x of [-1.5, 0.5]) cyl(0.02, 0.2, steel, x, 4.5, s * 1.15, g, 6); }
   cyl(0.015, 2.4, steel, -1.55, 5.5, -1.0, g, 6);
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a10 }));
   beacon.position.set(-1.55, 6.7, -1.0); g.add(beacon);
-  const bg = glow(2.0, 0xff3a1a, 1.0); bg.position.copy(beacon.position); g.add(bg);
+  const bg = glow(0.7, 0xff3a1a, 0.7); bg.position.copy(beacon.position); g.add(bg);
   // amber beacon on cab roof
   const amber = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.18, 10), warn); amber.position.set(-1.5, 4.55, 0.9); g.add(amber);
-  const ag = glow(2.4, 0xffa010, 1.0); ag.position.set(-1.5, 4.7, 0.9); g.add(ag);
+  const ag = glow(0.65, 0xffa010, 0.55); ag.position.set(-1.5, 4.7, 0.9); g.add(ag);
   // exhaust, rear deck and drums
   cyl(0.1, 2.1, steel, -2.1, 3.65, 0.95, g, 10); cyl(0.14, 0.06, dark, -2.1, 4.72, 0.95, g, 10);
   box(1.5, 0.12, 2.4, dark, -2.9, 2.3, 0, g);

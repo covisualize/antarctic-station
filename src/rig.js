@@ -1,7 +1,7 @@
 /** First-person rig: guided walk (default) or free pointer-lock walking, with handheld sway. */
 import * as THREE from 'three';
 
-const EYE = 1.75;
+const EYE = 1.42;
 const TOUR = [[12, 14], [4, 4], [-1, -3], [0, -14], [6, -22], [3, -38], [2, -48], [-6, -54], [-8, -48], [0, -30], [12, 0]];
 
 /**
@@ -54,12 +54,15 @@ export function createRig(camera, canvas, hAt, obstacles) {
         yaw += dy * Math.min(1, dt * 2.2); pitch += (-0.03 - pitch) * Math.min(1, dt * 2);
       }
       bob = moving ? bob + dt * (keys.ShiftLeft && free ? 11 : 7.5) : bob;
-      const hb = moving ? Math.sin(bob) * 0.035 : 0;
+      const step = moving ? Math.sin(bob) : 0;
+      const hb = step * 0.05;
       pos.y = fixed ? pos.y : hAt(pos.x, pos.z) + EYE + hb;
-      // handheld sway
-      const sx = Math.sin(t * 0.7) * 0.004 + Math.sin(t * 2.3) * 0.0025, sy = Math.sin(t * 0.55 + 1) * 0.005 + Math.sin(t * 1.9) * 0.002;
+      // chest mount: a few degrees of roll, leaning into the wind, plus step bounce
+      const roll = 0.05 + Math.sin(t * 0.8) * 0.02 + step * 0.02;
+      const sx = Math.sin(t * 0.7) * 0.006 + Math.sin(t * 2.3) * 0.003 + step * 0.012;
+      const sy = Math.sin(t * 0.55 + 1) * 0.006 + Math.sin(t * 1.9) * 0.0025;
       camera.position.copy(pos);
-      camera.rotation.set(pitch + sx + (moving ? Math.sin(bob * 2) * 0.004 : 0), yaw + sy, Math.sin(t * 0.8) * 0.004 + (moving ? Math.cos(bob) * 0.004 : 0), 'YXZ');
+      camera.rotation.set(pitch - 0.04 + sx, yaw + sy, roll, 'YXZ');
     },
   };
 }

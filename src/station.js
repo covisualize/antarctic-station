@@ -9,7 +9,12 @@ export function createStation(scene, hAt) {
   const steel = snowify(std(0x7b838a, { roughness: 0.5, metalness: 0.7 }), 0.7);
   const dark = snowify(std(0x24282c, { roughness: 0.8, metalness: 0.2 }), 0.6);
   const roofMat = snowify(std(0xe6eaed, { roughness: 0.8, metalness: 0.1 }), 1);
-  const winMat = new THREE.MeshBasicMaterial({ color: 0xffd48a });
+  const winTex = canvasTex(64, 48, (g, w, h) => {
+    g.fillStyle = '#6a4324'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#e39a45'; g.fillRect(w * 0.08, h * 0.08, w * 0.84, h * 0.84);
+    g.fillStyle = '#fff1cc'; g.fillRect(w * 0.28, h * 0.22, w * 0.44, h * 0.5);
+  });
+  const winMat = new THREE.MeshStandardMaterial({ map: winTex, emissive: 0xffb060, emissiveMap: winTex, emissiveIntensity: 0.85, roughness: 0.6, metalness: 0 });
   const wireMat = new THREE.MeshBasicMaterial({ color: 0x555b60 });
   const cor = corrugated();
 
@@ -27,7 +32,7 @@ export function createStation(scene, hAt) {
       for (const s of [-1, 1]) {
         box(1.5, 1.0, 0.06, dark, wx, 4.6, s * (d / 2 + 0.03), g);
         box(1.3, 0.8, 0.07, winMat, wx, 4.6, s * (d / 2 + 0.035), g);
-        if (i % 2 === 0) { const gl = glow(5, 0xffcf80, 0.55); gl.position.set(wx, 4.6, s * (d / 2 + 0.6)); g.add(gl); }
+        if (i % 2 === 0) { const gl = glow(1.5, 0xffcf80, 0.16); gl.position.set(wx, 4.6, s * (d / 2 + 0.4)); g.add(gl); }
       }
     }
     // roof gear
@@ -81,7 +86,7 @@ export function createStation(scene, hAt) {
     for (const hh of [h * 0.5, h * 0.8]) { box(2.2, 0.08, 0.08, steel, 0, hh, 0, g); box(0.08, 0.08, 2.2, steel, 0, hh, 0, g); }
     const dish = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 8, 0, Math.PI * 2, 0, Math.PI / 3), roofMat); dish.position.set(0.6, h * 0.65, 0); dish.rotation.z = -1.9; g.add(dish);
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a10 })); b.position.y = h + 0.1; g.add(b);
-    const bg = glow(3.5, 0xff3a1a, 1); bg.position.y = h + 0.1; g.add(bg); beacons.push({ b, bg, ph: x });
+    const bg = glow(1.2, 0xff3a1a, 0.6); bg.position.y = h + 0.1; g.add(bg); beacons.push({ b, bg, ph: x });
     g.position.set(x, y0, z); root.add(g);
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + 0.4, top = new THREE.Vector3(x, y0 + h * 0.8, z);

@@ -8,7 +8,7 @@ export function createProps(scene, world) {
   const steel = snowify(std(0x767d83, { roughness: 0.45, metalness: 0.8 }), 0.7);
   const dark = snowify(std(0x24282c, { roughness: 0.8, metalness: 0.2 }), 0.6);
   const yellow = snowify(std(0xe0a312, { roughness: 0.5, metalness: 0.4 }), 0.85);
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff4d6 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0x3a342c, emissive: 0xfff0c4, emissiveIntensity: 0.45, roughness: 0.5 });
   const place = (g, x, z, ry = 0) => { g.position.set(x, hAt(x, z), z); g.rotation.y = ry; scene.add(g); g.traverse(o => { if (o.isMesh && o.material.type !== 'ShaderMaterial') o.castShadow = o.receiveShadow = true; }); return g; };
 
   // fuel tanks
@@ -33,8 +33,8 @@ export function createProps(scene, world) {
     const g = new THREE.Group();
     cyl(0.12, h, steel, 0, h / 2, 0, g, 10, 0.07);
     box(1.4, 0.2, 0.55, dark, 0.45, h, 0, g); box(1.2, 0.04, 0.45, lampMat, 0.45, h - 0.12, 0, g);
-    for (const s of [-1, 1]) { const gl = glow(7, 0xfff0c0, 0.9); gl.position.set(0.45, h - 0.2, s * 0.15); g.add(gl); }
-    const wide = glow(14, 0xfff0d0, 0.14); wide.position.set(0.45, h - 0.5, 0); g.add(wide);
+    for (const s of [-1, 1]) { const gl = glow(1.7, 0xfff0c0, 0.4); gl.position.set(0.45, h - 0.2, s * 0.15); g.add(gl); }
+    const wide = glow(3.4, 0xfff0d0, 0.05); wide.position.set(0.45, h - 0.5, 0); g.add(wide);
     obstacles.push({ x, z, r: 0.6 }); return place(g, x, z);
   }
   lamp(3, -22, 8); lamp(-14, -40, 9); lamp(-3, -12, 6);

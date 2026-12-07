@@ -80,6 +80,22 @@ export function createWorld(scene, renderer) {
         vec2 suv = vec2( vWPos.x, -vWPos.z ) / 700.0 + 0.5;
         float vis = texture2D( uSkyVis, suv ).r;
         diffuseColor.rgb *= mix( 0.28, 1.0, vis );
+        vec2 p = vWPos.xz;
+        float r1 = min( abs( p.x + 6.0 ), abs( p.x + 3.4 ) );
+        float r2 = min( abs( p.z + 18.0 - p.x * 0.15 ), abs( p.z + 16.2 - p.x * 0.15 ) );
+        float r3 = min( abs( p.z + 1.6 ), abs( p.z + 3.6 ) );
+        float rut = smoothstep( 0.22, 0.03, r1 ) * smoothstep( 10.0, 1.5, abs( p.z + 8.0 ) );
+        rut = max( rut, smoothstep( 0.2, 0.03, r2 ) * smoothstep( 30.0, 4.0, abs( p.x - 8.0 ) ) );
+        rut = max( rut, smoothstep( 0.16, 0.02, r3 ) * smoothstep( 14.0, 1.0, abs( p.x + 1.0 ) ) );
+        vec2 path = p - vec2( -2.0, -6.0 );
+        float along = dot( normalize( vec2( 0.55, -0.84 ) ), path );
+        float across = abs( dot( vec2( 0.84, 0.55 ), path ) );
+        float boot = smoothstep( 0.16, 0.02, abs( across - 0.18 * mod( floor( along * 1.6 ), 2.0 ) ) );
+        boot *= smoothstep( 0.22, 0.05, abs( fract( along * 1.6 ) - 0.5 ) );
+        boot *= smoothstep( 42.0, 8.0, abs( along ) );
+        float scour = smoothstep( 0.78, 0.93, fract( sin( dot( floor( p * 0.15 ), vec2( 12.9, 78.2 ) ) ) * 43758.5 ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.72, 0.78, 0.84 ), scour * 0.45 );
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.5, 0.58, 0.66 ), clamp( rut + boot * 0.8, 0.0, 1.0 ) * 0.85 );
       }`
     );
   };

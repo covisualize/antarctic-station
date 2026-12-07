@@ -40,6 +40,14 @@ export function snowify(m, amount = 1) {
       {
         vec3 wn = normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz );
         float n = vn3( vWPos * 3.0 ) * 0.6 + vn3( vWPos * 11.0 ) * 0.4;
+        float grime = vn3( vWPos * 1.6 ) * 0.6 + vn3( vWPos * 6.0 + 2.0 ) * 0.4;
+        float chip = smoothstep( 0.6, 0.78, vn3( vWPos * 8.0 ) );
+        float drip = smoothstep( 0.55, 0.82, vn3( vec3( vWPos.x * 5.0, vWPos.y * 0.3, vWPos.z * 5.0 ) ) );
+        diffuseColor.rgb *= mix( 0.42, 1.05, grime );
+        diffuseColor.rgb *= mix( 1.0, 0.6, drip * clamp( 1.0 - wn.y, 0.0, 1.0 ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.12, 0.11, 0.1 ), chip * 0.95 );
+        float rust = ( chip * 0.85 + step( 0.66, vn3( vWPos * 2.2 + 8.0 ) ) * 0.4 ) * clamp( metalnessFactor * 3.0, 0.0, 1.0 );
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.5, 0.22, 0.08 ), rust * 0.9 );
         float top = smoothstep( 0.25, 0.8, wn.y + ( n - 0.5 ) * 0.35 );
         float crust = smoothstep( 0.35, 0.9, dot( wn, -uWindDir ) ) * smoothstep( 0.55, 0.85, n );
         float packed = smoothstep( 0.7, 0.05, vWPos.y ) * ( 0.45 + 0.55 * n );

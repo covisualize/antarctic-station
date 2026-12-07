@@ -40,12 +40,17 @@ export function snowify(m, amount = 1) {
       {
         vec3 wn = normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz );
         float n = vn3( vWPos * 3.0 ) * 0.6 + vn3( vWPos * 11.0 ) * 0.4;
-        float top = smoothstep( 0.35, 0.85, wn.y + ( n - 0.5 ) * 0.4 );
-        float wnd = smoothstep( 0.55, 0.95, dot( wn, -uWindDir ) + ( n - 0.5 ) * 0.5 ) * 0.55;
-        float low = smoothstep( 0.45, 0.0, vWPos.y + ( n - 0.5 ) * 0.25 ) * 0.55;
-        float s = clamp( max( max( top, wnd ), low ) * uSnow, 0.0, 1.0 );
-        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.95, 0.97, 1.0 ), s );
-        roughnessFactor = mix( roughnessFactor, 0.95, s );
+        float top = smoothstep( 0.25, 0.8, wn.y + ( n - 0.5 ) * 0.35 );
+        float crust = smoothstep( 0.35, 0.9, dot( wn, -uWindDir ) ) * smoothstep( 0.55, 0.85, n );
+        float packed = smoothstep( 0.7, 0.05, vWPos.y ) * ( 0.45 + 0.55 * n );
+        vec3 lying = vec3( 0.97, 0.98, 1.0 );
+        vec3 windCrust = vec3( 0.86, 0.90, 0.95 );
+        vec3 packedCol = vec3( 0.80, 0.83, 0.86 );
+        diffuseColor.rgb = mix( diffuseColor.rgb, lying, clamp( top * uSnow, 0.0, 1.0 ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, windCrust, clamp( crust * uSnow, 0.0, 0.75 ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, packedCol, clamp( packed * uSnow, 0.0, 0.8 ) );
+        float s = clamp( max( top, max( crust, packed ) ) * uSnow, 0.0, 1.0 );
+        roughnessFactor = mix( roughnessFactor, 0.96, s );
         metalnessFactor *= 1.0 - s;
       }`
     );

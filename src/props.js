@@ -76,10 +76,35 @@ export function createProps(scene, world) {
   box(1.2, 0.8, 0.9, cr, -1.2, 0.75, 0.4, sled); box(1.0, 0.6, 0.8, cr2, 0.2, 0.65, -0.4, sled); box(0.9, 0.5, 0.7, cr, 1.3, 0.6, 0.3, sled);
   place(sled, -10, -17, -0.3); obstacles.push({ x: -10, z: -17, r: 2.4 });
 
-  // drifts: tails on the leeward (-x,+z) side of objects
+  // wind moat: a scoured hollow on the windward side, bluish where the snow is thin
+  const moat = (x, z, r) => {
+    const wx = x - WIND_DIR.x * r * 0.85, wz = z - WIND_DIR.z * r * 0.85;
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 28), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { uW: { value: new THREE.Vector2(-WIND_DIR.x, WIND_DIR.z) } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: `varying vec2 vUv; uniform vec2 uW;
+        void main(){
+          vec2 p = vUv - 0.5; float d = length(p) * 2.0;
+          float ring = smoothstep(1.05, 0.45, d) * smoothstep(0.05, 0.35, d);
+          float face = smoothstep(-0.15, 0.45, dot(normalize(p + 1e-4), normalize(uW)));
+          float a = ring * face * 0.55;
+          gl_FragColor = vec4(0.74, 0.81, 0.88, a);
+        }`,
+    }));
+    m.rotation.x = -Math.PI / 2; m.position.set(wx, hAt(wx, wz) + 0.03, wz); m.renderOrder = 2; scene.add(m);
+  };
+  moat(-5, -8, 3.2); moat(10, -26, 4.2); moat(15, -31, 4.2); moat(-8, -62, 6); moat(18, -72, 5);
+
+  // drifts: lee tails, plus a tail off each flank
   const lee = (x, z, k) => [x + WIND_DIR.x * k, z + WIND_DIR.z * k];
+  const flank = (x, z, k, s) => [x - s * WIND_DIR.z * k, z + s * WIND_DIR.x * k];
   const D = (x, z, k, l, w, h) => world.addDrift(...lee(x, z, k), l, w, h);
-  D(-5, -8, 5, 5, 1.6, 0.55); D(10, -26, 6, 6, 2.2, 0.8); D(15, -31, 6, 6, 2.2, 0.8); D(-8, -62, 14, 11, 3.5, 1.4); D(18, -72, 12, 9, 3.2, 1.2);
+  const F = (x, z, k, l, w, h) => { world.addDrift(...flank(x, z, k, 1), l, w, h); world.addDrift(...flank(x, z, k, -1), l, w, h); };
+  D(-5, -8, 5, 5, 1.6, 0.55); F(-5, -8, 2.2, 2.4, 0.9, 0.28);
+  D(10, -26, 6, 6, 2.2, 0.8); F(10, -26, 2.6, 2.8, 1.0, 0.3);
+  D(15, -31, 6, 6, 2.2, 0.8); D(-8, -62, 14, 11, 3.5, 1.4); F(-8, -62, 4, 4, 1.4, 0.4);
+  D(18, -72, 12, 9, 3.2, 1.2);
   D(-34, -74, 11, 8, 3, 1.1); D(38, -58, 9, 7, 3.5, 1.2); D(-10, -17, 3, 3, 1.3, 0.45); D(-12, -5, 2, 2.6, 1.1, 0.4);
   for (let i = 0; i < 36; i++) { const a = Math.random() * 6.283, r = 10 + Math.random() * 90; world.addDrift(Math.cos(a) * r, Math.sin(a) * r - 25, 2 + Math.random() * 6, 0.8 + Math.random() * 1.6, 0.2 + Math.random() * 0.35); }
 

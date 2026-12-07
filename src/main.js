@@ -20,7 +20,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 renderer.shadowMap.enabled = true;
 stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(68, 16 / 9, 0.1, 700);
+const camera = new THREE.PerspectiveCamera(104, 16 / 9, 0.08, 700);
 
 const world = createWorld(scene, renderer);
 const snow = createSnow(scene);

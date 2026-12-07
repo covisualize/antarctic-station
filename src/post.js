@@ -6,6 +6,25 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
+/** Barrel lens. k = 0.85, zoomed so the frame corners still fill. Centre is drawn ~2.11× at 16:9. */
+const LensShader = {
+  uniforms: { tDiffuse: { value: null }, uK: { value: 0.85 }, uAspect: { value: 16 / 9 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse; uniform float uK, uAspect; varying vec2 vUv;
+    void main(){
+      vec2 c = vUv - 0.5;
+      c.x *= uAspect;
+      float r2 = dot( c, c );
+      float g = 1.0 + uK * r2 + 0.25 * uK * r2 * r2;
+      float corner = ( uAspect * uAspect + 1.0 ) * 0.25;
+      float N = 1.0 + uK * corner + 0.25 * uK * corner * corner;
+      vec2 cd = c * g / N;
+      cd.x /= uAspect;
+      gl_FragColor = texture2D( tDiffuse, cd + 0.5 );
+    }`,
+};
+
 const FilmShader = {
   uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uGrain: { value: 0.045 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
@@ -32,6 +51,8 @@ export function createPost(renderer, scene, camera, w, h) {
   const target = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
+  const lens = new ShaderPass(LensShader);
+  composer.addPass(lens);
   const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.35, 0.9, 0.88);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
@@ -39,7 +60,7 @@ export function createPost(renderer, scene, camera, w, h) {
   composer.addPass(film);
   return {
     render: () => composer.render(),
-    setSize(nw, nh) { composer.setSize(nw, nh); film.uniforms.uRes.value.set(nw, nh); },
+    setSize(nw, nh) { composer.setSize(nw, nh); film.uniforms.uRes.value.set(nw, nh); lens.uniforms.uAspect.value = nw / nh; },
     setHigh(on) { bloom.enabled = on; film.uniforms.uGrain.value = on ? 0.045 : 0.02; },
     setTime(t) { film.uniforms.uT.value = t; },
   };

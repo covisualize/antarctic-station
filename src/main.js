@@ -18,7 +18,7 @@ let high = true, paused = false, time = Number(q.get('t') || 0);
 /* renderer / scene / camera */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = false;
 stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(104, 16 / 9, 0.08, 700);
@@ -30,6 +30,7 @@ tractor.group.position.set(-5, world.hAt(-5, -8), -8); tractor.group.rotation.y 
 const station = createStation(scene, world.hAt);
 const props = createProps(scene, world);
 const obstacles = [...station.obstacles, ...props.obstacles, { x: -5, z: -8, r: 3.6 }];
+world.bakeSky(renderer);
 const rig = createRig(camera, renderer.domElement, world.hAt, obstacles);
 const post = createPost(renderer, scene, camera, 1280, 720);
 const audio = createAudio();
@@ -56,7 +57,7 @@ document.addEventListener('pointerlockchange', () => {
 });
 snd.addEventListener('click', e => { e.stopPropagation(); audio.setOn(!audio.on); snd.textContent = audio.on ? 'Sound on' : 'Sound off'; snd.setAttribute('aria-pressed', audio.on); });
 pause.addEventListener('click', e => { e.stopPropagation(); paused = !paused; audio.setPaused(paused); pause.textContent = paused ? 'Resume' : 'Pause'; pause.setAttribute('aria-pressed', paused); });
-const setQuality = v => { high = v; post.setHigh(v); snow.setQuality(v ? 1 : 0.4); renderer.shadowMap.enabled = v; fit(); qual.textContent = v ? 'Quality: High' : 'Quality: Low'; };
+const setQuality = v => { high = v; post.setHigh(v); snow.setQuality(v ? 1 : 0.4); fit(); qual.textContent = v ? 'Quality: High' : 'Quality: Low'; };
 qual.addEventListener('click', e => { e.stopPropagation(); setQuality(!high); });
 addEventListener('keydown', e => { if (e.code === 'KeyQ') setQuality(!high); });
 if (shot) { start.style.display = 'none'; document.querySelectorAll('#hud,#credit').forEach(n => (n.style.display = 'none')); }

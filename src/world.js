@@ -82,9 +82,9 @@ export function createWorld(scene, renderer) {
         diffuseColor.rgb *= mix( 0.28, 1.0, vis );
         vec2 p = vWPos.xz;
         float r1 = min( abs( p.x + 6.0 ), abs( p.x + 3.4 ) );
-        float r2 = min( abs( p.z + 18.0 - p.x * 0.15 ), abs( p.z + 16.2 - p.x * 0.15 ) );
-        float r3 = min( abs( p.z + 1.6 ), abs( p.z + 3.6 ) );
-        float rut = smoothstep( 0.22, 0.03, r1 ) * smoothstep( 10.0, 1.5, abs( p.z + 8.0 ) );
+        float r2 = min( abs( p.y + 18.0 - p.x * 0.15 ), abs( p.y + 16.2 - p.x * 0.15 ) );
+        float r3 = min( abs( p.y + 1.6 ), abs( p.y + 3.6 ) );
+        float rut = smoothstep( 0.22, 0.03, r1 ) * smoothstep( 10.0, 1.5, abs( p.y + 8.0 ) );
         rut = max( rut, smoothstep( 0.2, 0.03, r2 ) * smoothstep( 30.0, 4.0, abs( p.x - 8.0 ) ) );
         rut = max( rut, smoothstep( 0.16, 0.02, r3 ) * smoothstep( 14.0, 1.0, abs( p.x + 1.0 ) ) );
         vec2 path = p - vec2( -2.0, -6.0 );

@@ -6,7 +6,7 @@ Procedural first-person blizzard walk-through, built to match a three.js communi
 ```powershell
 powershell -ExecutionPolicy Bypass -File serve.ps1      # serves http://localhost:8080/
 ```
-Open http://localhost:8080/ — click to enter. WASD move, mouse look, Shift run, Q quality toggle, Esc releases the cursor (guided walk resumes).
+Open http://localhost:8080/ — click to enter. WASD move, mouse look, Shift run, Q cycles quality (Low / Medium / High), Esc releases the cursor (guided walk resumes).
 
 ## Layout
 - `src/fog.js` height-aware fog (import first) · `src/materials.js` snow-caking shader, glows, helpers

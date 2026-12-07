@@ -149,15 +149,58 @@ const ExposeShader = {
     void main(){ gl_FragColor = vec4( texture2D( tDiffuse, vUv ).rgb * uExposure, 1.0 ); }`,
 };
 
-/** Build the frame up across 16 sub-pixel offsets so edges settle without a bigger buffer. */
+/** Build the frame up across 16 sub-pixel offsets. History is sampled where this world point was last frame. */
 const TaaShader = {
-  uniforms: { tDiffuse: { value: null }, tHistory: { value: null }, uBlend: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) } },
+  uniforms: {
+    tDiffuse: { value: null }, tHistory: { value: null }, tDepth: { value: null },
+    uBlend: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) },
+    uAspect: { value: 16 / 9 }, uK: { value: 0.85 },
+    uInvProj: { value: new THREE.Matrix4() }, uPrevVP: { value: new THREE.Matrix4() },
+    uCamWorld: { value: new THREE.Matrix4() },
+  },
   vertexShader: vert,
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse, tHistory; uniform float uBlend; uniform vec2 uRes; varying vec2 vUv;
+    uniform sampler2D tDiffuse, tHistory, tDepth;
+    uniform float uBlend, uAspect, uK;
+    uniform vec2 uRes; uniform mat4 uInvProj, uPrevVP, uCamWorld;
+    varying vec2 vUv;
+    float lensN(){
+      float corner = ( uAspect * uAspect + 1.0 ) * 0.25;
+      return 1.0 + uK * corner + 0.25 * uK * corner * corner;
+    }
+    vec2 geoFromScreen( vec2 uv ){
+      vec2 c = uv - 0.5; c.x *= uAspect;
+      float r2 = dot( c, c );
+      float g = 1.0 + uK * r2 + 0.25 * uK * r2 * r2;
+      vec2 cd = c * g / lensN();
+      cd.x /= uAspect;
+      return cd + 0.5;
+    }
+    vec2 screenFromGeo( vec2 geo ){
+      vec2 target = geo - 0.5; target.x *= uAspect;
+      float N = lensN();
+      vec2 c = target;
+      for ( int i = 0; i < 4; i++ ){
+        float r2 = dot( c, c );
+        float g = 1.0 + uK * r2 + 0.25 * uK * r2 * r2;
+        c = target * N / max( g, 0.25 );
+      }
+      c.x /= uAspect;
+      return c + 0.5;
+    }
+    vec3 viewAt( vec2 uv ){
+      float d = texture2D( tDepth, uv ).r;
+      vec4 clip = vec4( uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0 );
+      vec4 v = uInvProj * clip;
+      return v.xyz / v.w;
+    }
     void main(){
       vec3 cur = texture2D( tDiffuse, vUv ).rgb;
-      vec3 hist = texture2D( tHistory, vUv ).rgb;
+      vec2 geo = geoFromScreen( vUv );
+      vec4 was = uPrevVP * ( uCamWorld * vec4( viewAt( geo ), 1.0 ) );
+      vec2 prevUv = screenFromGeo( was.xy / was.w * 0.5 + 0.5 );
+      float valid = step( 0.0, prevUv.x ) * step( prevUv.x, 1.0 ) * step( 0.0, prevUv.y ) * step( prevUv.y, 1.0 ) * step( 0.0, was.w );
+      vec3 hist = texture2D( tHistory, prevUv ).rgb;
       vec2 px = 1.0 / uRes;
       vec3 m = cur, M = cur;
       for ( int i = 0; i < 4; i++ ){
@@ -166,7 +209,7 @@ const TaaShader = {
         m = min( m, s ); M = max( M, s );
       }
       hist = clamp( hist, m, M );
-      gl_FragColor = vec4( mix( cur, hist, uBlend ), 1.0 );
+      gl_FragColor = vec4( mix( cur, hist, uBlend * valid ), 1.0 );
     }`,
 };
 
@@ -344,6 +387,12 @@ export function createPost(renderer, scene, camera) {
       mu.uCamWorld.value.copy(camera.matrixWorld);
       mu.uPrevVP.value.copy(frame < 2 ? currVP : prevVP);
       mu.uScale.value = (1 / 30) / Math.max(dt, 1 / 120);
+      const tu = taa.uniforms;
+      tu.tDepth.value = rt.depthTexture;
+      tu.uInvProj.value.copy(camera.projectionMatrixInverse);
+      tu.uCamWorld.value.copy(camera.matrixWorld);
+      tu.uPrevVP.value.copy(frame < 2 ? currVP : prevVP);
+      tu.uAspect.value = w / Math.max(h, 1);
       wind.set(-9, -1.2, 4).transformDirection(camera.matrixWorldInverse);
       dome.uniforms.uWind.value.set(wind.x, wind.y);
       composer.render();
@@ -363,6 +412,7 @@ export function createPost(renderer, scene, camera) {
       film.uniforms.uRes.value.set(pw, ph);
       lens.uniforms.uAspect.value = nw / nh;
       dome.uniforms.uAspect.value = nw / nh;
+      taa.uniforms.uAspect.value = nw / nh;
     },
     /** 0 low, 1 medium, 2 high. */
     setLevel(n) {

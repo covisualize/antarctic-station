@@ -10,13 +10,26 @@ import { createProps } from './props.js';
 import { createPost } from './post.js';
 import { createRig } from './rig.js';
 import { createAudio } from './audio.js';
+import { bindTouch } from './touch.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), q = new URLSearchParams(location.search), shot = q.has('shot');
-let level = 2, paused = false, time = Number(q.get('t') || 0);
+const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+stage.classList.toggle('touch', touch);
+stage.classList.toggle('shot', shot);
+let level = touch ? 0 : 2, paused = false, time = Number(q.get('t') || 0);
 
 /* renderer / scene / camera */
-const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: touch ? 'default' : 'high-performance' });
+} catch (err) {
+  stage.classList.add('failed');
+  $('status').textContent = 'This experience needs WebGL 2. Try a recent browser with graphics acceleration enabled.';
+  $('status').hidden = false;
+  $('explore').disabled = $('guided').disabled = true;
+  throw new Error('WebGL 2 renderer unavailable', { cause: err });
+}
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = false;
 stage.prepend(renderer.domElement);
@@ -33,31 +46,87 @@ snow.spindrift(-8, world.hAt(-8, -62) + 6.6, -62, 16, 0.15);
 snow.spindrift(18, world.hAt(18, -72) + 6.5, -72, 12, 0.4);
 snow.spindrift(-5, world.hAt(-5, -8) + 4.7, -8, 3.4, -0.6);
 const obstacles = [...station.obstacles, ...props.obstacles, { x: -5, z: -8, r: 3.6 }];
-world.bakeSky(renderer);
+if (!touch) world.bakeSky(renderer);
 const rig = createRig(camera, renderer.domElement, world.hAt, obstacles);
-const post = createPost(renderer, scene, camera, 1280, 720);
+// Some mobile WebGL 2 devices cannot render to the half-float post buffers.
+const post = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')
+  ? createPost(renderer, scene, camera)
+  : { setLevel() {}, setTime() {}, setSize() {}, render() { renderer.render(scene, camera); } };
 const audio = createAudio();
 
-/* 16:9 letterboxed stage */
+/* Letterbox desktop and screenshots; fill the layout viewport on touch. */
 let W = 1280, H = 720;
 function fit() {
   const iw = innerWidth, ih = innerHeight; let w = iw, h = iw * 9 / 16; if (h > ih) { h = ih; w = ih * 16 / 9; }
-  W = Math.floor(w); H = Math.floor(h);
-  Object.assign(stage.style, { width: W + 'px', height: H + 'px', left: (iw - W) / 2 + 'px', top: (ih - H) / 2 + 'px' });
-  renderer.setPixelRatio(level === 2 ? Math.min(devicePixelRatio, 2) : 1);
-  renderer.setSize(W, H); post.setSize(W, H);
+  const full = touch && !shot;
+  if (full) { w = stage.clientWidth; h = stage.clientHeight; }
+  W = Math.max(1, Math.floor(w)); H = Math.max(1, Math.floor(h));
+  camera.aspect = W / H;
+  camera.fov = touch && !shot && camera.aspect < 1 ? 110 : 104;
+  camera.updateProjectionMatrix();
+  if (!full) Object.assign(stage.style, { width: W + 'px', height: H + 'px', left: (iw - W) / 2 + 'px', top: (ih - H) / 2 + 'px' });
+  const ratio = touch ? Math.min(devicePixelRatio, level === 0 ? 0.85 : level === 1 ? 1 : 1.5, Math.sqrt(900000 / (W * H)))
+    : level === 2 ? Math.min(devicePixelRatio, 2) : 1;
+  renderer.setPixelRatio(ratio);
+  renderer.setSize(W, H, false);
+  if (!full) Object.assign(renderer.domElement.style, { width: W + 'px', height: H + 'px' });
+  post.setSize(W, H);
 }
-addEventListener('resize', fit); fit();
+addEventListener('resize', fit);
 
 /* UI */
 const hint = $('hint'), start = $('start'), cap = $('caption'), snd = $('snd'), pause = $('pause'), qual = $('qual');
-const lock = () => { renderer.domElement.requestPointerLock(); start.style.display = 'none'; };
-start.addEventListener('click', lock);
-renderer.domElement.addEventListener('click', () => { if (!document.pointerLockElement) lock(); });
-document.addEventListener('pointerlockchange', () => {
-  const on = document.pointerLockElement === renderer.domElement; rig.setFree(on);
-  hint.style.opacity = on ? 1 : 0; if (on) setTimeout(() => (hint.style.opacity = 0), 4000);
+const canvas = renderer.domElement, pad = $('move'), tour = $('tour'), status = $('status');
+const resetTouch = touch ? bindTouch(canvas, pad, rig) : () => {};
+function setTouchFree(on) {
+  resetTouch();
+  rig.setFree(on);
+  pad.hidden = !on;
+  tour.textContent = on ? 'Tour' : 'Explore';
+}
+const lockError = () => {
+  if (start.hidden) start.hidden = false;
+  status.textContent = 'Mouse look isn’t available. You can still watch the guided tour.';
+  status.hidden = false;
+};
+function lock() {
+  if (!canvas.requestPointerLock) return lockError();
+  try { canvas.requestPointerLock()?.catch(lockError); } catch { lockError(); }
+}
+$('explore').addEventListener('click', () => {
+  if (touch) { start.hidden = true; tour.hidden = false; setTouchFree(true); }
+  else lock();
 });
+$('guided').addEventListener('click', () => {
+  start.hidden = true;
+  if (touch) { tour.hidden = false; setTouchFree(false); }
+});
+tour.addEventListener('click', () => {
+  const next = !rig.free;
+  if (!next && document.pointerLockElement === canvas) document.exitPointerLock();
+  setTouchFree(next);
+});
+addEventListener('blur', resetTouch);
+document.addEventListener('visibilitychange', () => { if (document.hidden) resetTouch(); });
+if (!touch) {
+  canvas.addEventListener('click', () => { if (!document.pointerLockElement) lock(); });
+  document.addEventListener('pointerlockerror', lockError);
+  document.addEventListener('pointerlockchange', () => {
+    const on = document.pointerLockElement === canvas;
+    rig.setFree(on);
+    if (on) start.hidden = true;
+    hint.style.opacity = on ? 1 : 0;
+    if (on) setTimeout(() => (hint.style.opacity = 0), 4000);
+  });
+}
+if (touch && matchMedia('(pointer: fine)').matches) {
+  canvas.addEventListener('click', e => { if (e.pointerType === 'mouse' && !document.pointerLockElement) lock(); });
+  document.addEventListener('pointerlockerror', lockError);
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement === canvas) { start.hidden = true; tour.hidden = false; setTouchFree(true); pad.hidden = true; }
+    else if (rig.free) pad.hidden = false;
+  });
+}
 snd.addEventListener('click', e => { e.stopPropagation(); audio.setOn(!audio.on); snd.textContent = audio.on ? 'Sound on' : 'Sound off'; snd.setAttribute('aria-pressed', audio.on); });
 pause.addEventListener('click', e => { e.stopPropagation(); paused = !paused; audio.setPaused(paused); pause.textContent = paused ? 'Resume' : 'Pause'; pause.setAttribute('aria-pressed', paused); });
 const QNAMES = ['Low', 'Medium', 'High'];
@@ -70,7 +139,8 @@ const setQuality = n => {
 };
 qual.addEventListener('click', e => { e.stopPropagation(); setQuality(level - 1); });
 addEventListener('keydown', e => { if (e.code === 'KeyQ') setQuality(level - 1); });
-if (shot) { start.style.display = 'none'; document.querySelectorAll('#hud,#credit').forEach(n => (n.style.display = 'none')); }
+setQuality(level);
+if (shot) { start.hidden = true; document.querySelectorAll('#hud,#credit').forEach(n => (n.style.display = 'none')); }
 
 /* narration */
 const lines = [

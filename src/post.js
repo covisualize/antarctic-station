@@ -268,11 +268,12 @@ class ExposePass extends ShaderPass {
     this.exposure = 1;
     this.frame = 0;
     this.dt = 0.016;
+    this.adapt = true;
   }
   render(renderer, writeBuffer, readBuffer, delta) {
-    this.uniforms.uExposure.value = this.exposure;
+    this.uniforms.uExposure.value = this.adapt ? this.exposure : 1;
     super.render(renderer, writeBuffer, readBuffer, delta);
-    if ((this.frame++ % 4) !== 0) return;
+    if (!this.adapt || (this.frame++ % 4) !== 0) return;
     const prev = renderer.getRenderTarget();
     this.meter.material.uniforms.tDiffuse.value = writeBuffer.texture;
     renderer.setRenderTarget(this.meterRT);
@@ -417,6 +418,7 @@ export function createPost(renderer, scene, camera) {
     /** 0 low, 1 medium, 2 high. */
     setLevel(n) {
       level = n;
+      expose.adapt = n > 0;
       shade.enabled = n > 0;
       motion.enabled = n > 0;
       dome.enabled = n > 0;

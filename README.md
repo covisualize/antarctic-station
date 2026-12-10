@@ -8,6 +8,10 @@ powershell -ExecutionPolicy Bypass -File serve.ps1      # serves http://localhos
 ```
 Open http://localhost:8080/ — click to enter. WASD move, mouse look, Shift run, Q cycles quality (Low / Medium / High), Esc releases the cursor (guided walk resumes).
 
+On phones and tablets, tap **Explore**. Use the left thumbstick to walk and drag the scene with another finger to look around. **Tour** returns to the guided walk, and **Explore** resumes manual control. Both orientations are supported. Touch devices start on Low; the Quality button changes the preset. A WebGL 2 browser is required.
+
+On macOS/Linux (or Windows with Python), `python3 -m http.server 8080` also works. The static site is hosted at <https://covisualize.github.io/antarctic-station/>. GitHub Pages already publishes from `main`; no build step is required.
+
 ## Layout
 - `src/fog.js` height-aware fog (import first) · `src/materials.js` snow-caking shader, glows, helpers
 - `src/world.js` terrain/sky/lights · `src/snow.js` streaks + ground blizzard · `src/post.js` bloom/grain/vignette
@@ -15,6 +19,10 @@ Open http://localhost:8080/ — click to enter. WASD move, mouse look, Shift run
 
 ## Optional ElevenLabs narration
 In the browser console: `localStorage.elevenKey = 'YOUR_KEY'` (optional `localStorage.elevenVoice = '<voice id>'`). Falls back to browser speech.
+
+## Tests
+
+Run `node --test` with Node.js 22+ to check touch input and cancellation.
 
 ## Debug / screenshots
 `?shot=1&t=5&cam=x,y,z,yaw,pitch` fixes the camera and hides UI; `tools/shot.ps1` renders it in headless Edge. `?snowA=3` boosts snow alpha.

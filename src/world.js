@@ -69,7 +69,10 @@ export function createWorld(scene, renderer) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
   const groundMat = std(0xf4f7f8, { roughness: 0.92, metalness: 0, vertexColors: true, bumpMap: bump, bumpScale: 1.1 });
-  const skyVis = { value: null };
+  // Neutral illumination until/if the sky-visibility bake runs.
+  const neutralSky = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  neutralSky.needsUpdate = true;
+  const skyVis = { value: neutralSky };
   groundMat.onBeforeCompile = (sh) => {
     bindAir(sh);
     sh.uniforms.uSkyVis = skyVis;
@@ -169,6 +172,7 @@ export function createWorld(scene, renderer) {
       }
       const tex = new THREE.DataTexture(out, N, N);
       tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true; tex.flipY = false;
+      skyVis.value.dispose();
       skyVis.value = tex;
     },
   };

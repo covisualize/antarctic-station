@@ -23,12 +23,16 @@ export function createRig(camera, canvas, hAt, obstacles) {
     if (document.pointerLockElement !== canvas) return;
     yaw -= e.movementX * 0.0022; pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0022, -1.4, 1.4);
   });
-  const fwd = new THREE.Vector3(), right = new THREE.Vector3();
+  const fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3();
+  let strafe = 0, forward = 0;
+  addEventListener('blur', () => { for (const k of Object.keys(keys)) delete keys[k]; });
 
   return {
     get free() { return free; },
     get speed() { return bob; },
     pos,
+    setMove(x, y) { strafe = x; forward = y; },
+    look(dx, dy) { yaw -= dx * 0.004; pitch = THREE.MathUtils.clamp(pitch - dy * 0.004, -1.4, 1.4); },
     setFree(v) { free = v; if (!v) { let best = 0, bd = 1e9; for (let i = 0; i < 200; i++) { const d = tour.getPointAt(i / 200).distanceTo(pos); if (d < bd) { bd = d; best = i / 200; } } tourT = best; } },
     /** Advance rig by dt seconds; t is absolute time for sway. */
     update(dt, t) {
@@ -37,10 +41,10 @@ export function createRig(camera, canvas, hAt, obstacles) {
       else if (free) {
         const sp = (keys.ShiftLeft ? 6.5 : 3.0) * dt;
         fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(Math.cos(yaw), 0, -Math.sin(yaw));
-        const mv = new THREE.Vector3();
+        mv.copy(right).multiplyScalar(strafe).addScaledVector(fwd, forward);
         if (keys.KeyW || keys.ArrowUp) mv.add(fwd); if (keys.KeyS || keys.ArrowDown) mv.sub(fwd);
         if (keys.KeyD || keys.ArrowRight) mv.add(right); if (keys.KeyA || keys.ArrowLeft) mv.sub(right);
-        if (mv.lengthSq() > 0) { mv.normalize().multiplyScalar(sp); pos.add(mv); moving = true; }
+        if (sp > 0 && mv.lengthSq() > 0) { if (mv.lengthSq() > 1) mv.normalize(); pos.addScaledVector(mv, sp); moving = true; }
         for (const o of obstacles) {                                  // push out of obstacle circles
           const dx = pos.x - o.x, dz = pos.z - o.z, d = Math.hypot(dx, dz), min = o.r + 0.4;
           if (d < min && d > 1e-4) { pos.x = o.x + (dx / d) * min; pos.z = o.z + (dz / d) * min; }

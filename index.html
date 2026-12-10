@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <title>Antarctic Research Station – Blizzard</title>
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
   #stage{position:absolute;overflow:hidden;background:#dfe3e6}
+  #stage.failed{position:fixed;inset:0}
+  #stage.failed #hud{display:none}
   canvas{display:block}
   #hint{position:absolute;top:5%;left:50%;transform:translateX(-50%);background:rgba(20,24,28,.88);color:#fff;padding:12px 28px;border-radius:4px;font-size:15px;box-shadow:0 2px 12px rgba(0,0,0,.25);white-space:nowrap;transition:opacity .4s;opacity:0;pointer-events:none}
   #hint kbd{border:1px solid #fff;border-radius:3px;padding:2px 6px;margin-left:6px;font:inherit}
@@ -16,6 +18,19 @@
   #credit{position:absolute;right:16px;bottom:10px;color:rgba(70,74,78,.8);font-size:11px}
   #caption{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);max-width:70%;text-align:center;color:#fff;background:rgba(20,24,28,.65);padding:8px 16px;border-radius:4px;font-size:15px;opacity:0;transition:opacity .5s}
   #start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(223,227,230,.5);color:#20262b;text-align:center;cursor:pointer}
+  #stage canvas{touch-action:none}
+  #stage.touch:not(.shot){position:fixed;inset:0}
+  #stage.touch:not(.shot) canvas{width:100%;height:100%}
+  #start button,#tour{min-height:44px;padding:8px 16px;border:0;border-radius:999px;cursor:pointer}
+  #start button{background:#20262b;color:#fff;margin:6px 3px}
+  #stage:not(.touch) .touch-only,#stage.touch .desktop-only,[hidden]{display:none!important}
+  #move{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:max(18px,env(safe-area-inset-left));width:94px;height:94px;border:1px solid #e5eef799;border-radius:50%;background:#20262b91;display:grid;place-items:center;touch-action:none;user-select:none}
+  #move span{width:36px;height:36px;border-radius:50%;background:#f5f9ffcc;pointer-events:none}
+  #stage.touch #hud{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));left:max(10px,env(safe-area-inset-left));justify-content:flex-end;flex-wrap:wrap}
+  #stage.touch #hud button{min-height:44px;padding:6px 10px}
+  #stage.touch #caption{bottom:max(108px,calc(env(safe-area-inset-bottom) + 108px))}
+  #stage.touch #credit{bottom:max(10px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right))}
+  #start>div{padding:12px}
   #start h1{font-weight:300;letter-spacing:.08em;margin:0 0 8px}
   #start p{margin:4px 0;opacity:.8}
 </style>
@@ -23,10 +38,16 @@
 <body>
 <div id="stage">
   <div id="hint">Antarctic station – to show your cursor, press <kbd>esc</kbd></div>
-  <div id="hud"><button id="qual">Quality: High</button><button id="snd" aria-pressed="false">Sound off</button><button id="pause" aria-pressed="false">Pause</button></div>
+  <div id="hud"><button id="tour" class="touch-only" hidden>Tour</button><button id="qual">Quality: High</button><button id="snd" aria-pressed="false">Sound off</button><button id="pause" aria-pressed="false">Pause</button></div>
   <div id="caption" role="status"></div>
   <div id="credit">Fictional station · synthesised sound</div>
-  <div id="start"><div><h1>ANTARCTIC STATION</h1><p>Click to enter the storm</p><p>WASD move · mouse look · Shift run · Q quality · Esc release cursor</p><p>Releasing the cursor resumes the guided walk</p></div></div>
+  <div id="move" class="touch-only" aria-hidden="true" hidden><span></span></div>
+  <div id="start"><div><h1>ANTARCTIC STATION</h1>
+    <p id="instructions" class="desktop-only">WASD move · mouse look · Shift run · Esc releases the cursor</p>
+    <p class="touch-only">Left thumbstick to move · Drag the scene to look around</p>
+    <div><button id="explore" type="button">Explore</button><button id="guided" type="button">Watch guided tour</button></div>
+    <p id="status" role="status" hidden></p>
+  </div></div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>addEventListener('error',e=>{document.title='ERR: '+e.message;console.error('PAGEERR',e.message,e.filename,e.lineno)})</script>

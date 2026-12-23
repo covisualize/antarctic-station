@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { fogTime } from './fog.js';
 import { fogU } from './materials.js';
 import { createWorld } from './world.js';
+import { createLighting, bakeCabReflection } from './lighting.js';
+import { finishSurfaces } from './surfaces.js';
 import { createSnow } from './snow.js';
 import { createTractor } from './tractor.js';
 import { createStation } from './station.js';
@@ -30,13 +32,16 @@ try {
   $('explore').disabled = $('guided').disabled = true;
   throw new Error('WebGL 2 renderer unavailable', { cause: err });
 }
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = false;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.32;
+
 stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(104, 16 / 9, 0.08, 700);
 
-const world = createWorld(scene, renderer);
+const hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+const lighting = createLighting(scene, renderer, hdr);
+const environment = lighting.loadEnvironment();
+const world = createWorld(scene);
 const snow = createSnow(scene);
 const tractor = createTractor(scene);
 tractor.group.position.set(-5, world.hAt(-5, -8), -8); tractor.group.rotation.y = -0.6; tractor.group.userData.baseY = tractor.group.position.y;
@@ -46,12 +51,10 @@ snow.spindrift(-8, world.hAt(-8, -62) + 6.6, -62, 16, 0.15);
 snow.spindrift(18, world.hAt(18, -72) + 6.5, -72, 12, 0.4);
 snow.spindrift(-5, world.hAt(-5, -8) + 4.7, -8, 3.4, -0.6);
 const obstacles = [...station.obstacles, ...props.obstacles, { x: -5, z: -8, r: 3.6 }];
-if (!touch) world.bakeSky(renderer);
+finishSurfaces(scene);
 const rig = createRig(camera, renderer.domElement, world.hAt, obstacles);
 // Some mobile WebGL 2 devices cannot render to the half-float post buffers.
-const post = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')
-  ? createPost(renderer, scene, camera)
-  : { setLevel() {}, setTime() {}, setSize() {}, render() { renderer.render(scene, camera); } };
+const post = createPost(renderer, scene, camera, hdr);
 const audio = createAudio();
 
 /* Letterbox desktop and screenshots; fill the layout viewport on touch. */
@@ -65,8 +68,9 @@ function fit() {
   camera.fov = touch && !shot && camera.aspect < 1 ? 110 : 104;
   camera.updateProjectionMatrix();
   if (!full) Object.assign(stage.style, { width: W + 'px', height: H + 'px', left: (iw - W) / 2 + 'px', top: (ih - H) / 2 + 'px' });
-  const ratio = touch ? Math.min(devicePixelRatio, level === 0 ? 0.85 : level === 1 ? 1 : 1.5, Math.sqrt(900000 / (W * H)))
-    : level === 2 ? Math.min(devicePixelRatio, 2) : 1;
+  const maxPixels = touch ? 900000 : [900000, 1100000, 2304000][level];
+  const maxRatio = touch ? [0.85, 1, 1.5][level] : [1, 1, 2][level];
+  const ratio = Math.min(devicePixelRatio, maxRatio, Math.sqrt(maxPixels / (W * H)));
   renderer.setPixelRatio(ratio);
   renderer.setSize(W, H, false);
   if (!full) Object.assign(renderer.domElement.style, { width: W + 'px', height: H + 'px' });
@@ -132,14 +136,15 @@ pause.addEventListener('click', e => { e.stopPropagation(); paused = !paused; au
 const QNAMES = ['Low', 'Medium', 'High'];
 const setQuality = n => {
   level = ((n % 3) + 3) % 3;
+  lighting.setLevel(level);
   post.setLevel(level);
+  if (level && scene.environment && !tractor.glass.envMap) bakeCabReflection(renderer, scene, tractor);
   snow.setQuality(level === 0 ? 0.35 : level === 1 ? 0.65 : 1);
   fit();
   qual.textContent = 'Quality: ' + QNAMES[level];
 };
 qual.addEventListener('click', e => { e.stopPropagation(); setQuality(level - 1); });
 addEventListener('keydown', e => { if (e.code === 'KeyQ') setQuality(level - 1); });
-setQuality(level);
 if (shot) { start.hidden = true; document.querySelectorAll('#hud,#credit').forEach(n => (n.style.display = 'none')); }
 
 /* narration */
@@ -173,5 +178,7 @@ function frame() {
   if (!shot && time > nextLine) { nextLine = time + 14; narrate(); }
   post.setTime(time); post.render(dt);
 }
+await environment;
+setQuality(level);
 frame();
 window.__ready = true;

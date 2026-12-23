@@ -55,9 +55,9 @@ export function createTractor(scene) {
   const rubber = snowify(std(0x16181a, { roughness: 1, metalness: 0 }), 0.22);
   const steel = snowify(std(0x6e757b, { roughness: 0.45, metalness: 0.8 }), 0.6);
   const dark = std(0x0e1012, { roughness: 0.6 });
-  const glass = std(0x1b242b, { roughness: 0.08, metalness: 0.7, envMapIntensity: 1 });
-  const lampMat = new THREE.MeshStandardMaterial({ color: 0x3a342c, emissive: 0xfff0c4, emissiveIntensity: 0.55, roughness: 0.45 });
-  const warn = new THREE.MeshBasicMaterial({ color: 0xffb020 });
+  const glass = std(0x1b242b, { roughness: 0.085, metalness: 0 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0x3a342c, emissive: 0xfff0c4, emissiveIntensity: 4.5, roughness: 0.45 });
+  const warn = std(0x381402, { emissive: 0xffb020, emissiveIntensity: 4 });
 
   for (const s of [-1, 1]) { const t = makeTrack(rubber, steel); t.position.set(0, 0.65, s * 1.6); g.add(t); }
   box(4.8, 0.3, 2.4, dark, 0, 1.15, 0, g);                                     // frame
@@ -103,9 +103,15 @@ export function createTractor(scene) {
   }
   for (const s of [-1, 1]) { cyl(0.02, 2.2, steel, -0.5, 4.6, s * 1.15, g, 6).rotation.z = Math.PI / 2; for (const x of [-1.5, 0.5]) cyl(0.02, 0.2, steel, x, 4.5, s * 1.15, g, 6); }
   cyl(0.015, 2.4, steel, -1.55, 5.5, -1.0, g, 6);
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a10 }));
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), std(0x381402, { emissive: 0xff2a10, emissiveIntensity: 4 }));
   beacon.position.set(-1.55, 6.7, -1.0); g.add(beacon);
   const bg = glow(0.7, 0xff3a1a, 0.7); bg.position.copy(beacon.position); g.add(bg);
+  // One broad pool of warm light from the closely spaced headlamps.
+  const headlights = new THREE.SpotLight(0xffdfaa, 90, 15, 0.56, 0.75);
+  headlights.position.set(2.95, 2.95, 0);
+  headlights.target.position.set(10, 0, 0);
+  g.add(headlights, headlights.target);
+
   // amber beacon on cab roof
   const amber = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.18, 10), warn); amber.position.set(-1.5, 4.55, 0.9); g.add(amber);
   const ag = glow(0.65, 0xffa010, 0.55); ag.position.set(-1.5, 4.7, 0.9); g.add(ag);
@@ -127,12 +133,12 @@ export function createTractor(scene) {
   });
   const top = new THREE.Vector3(-2.1, 4.8, 0.95);
   return {
-    group: g,
+    group: g, glass,
     update(t, dt) {
       const flick = 0.6 + 0.4 * Math.sin(t * 7);
-      beacon.material.color.setScalar(0).add(new THREE.Color(0xff2a10).multiplyScalar(Math.sin(t * 4) > 0 ? 1 : 0.15));
+      beacon.material.emissive.setScalar(0).add(new THREE.Color(0xff2a10).multiplyScalar(Math.sin(t * 4) > 0 ? 1 : 0.15));
       bg.material.uniforms.uI.value = Math.sin(t * 4) > 0 ? 1 : 0.1;
-      ag.material.uniforms.uI.value = (Math.floor(t * 2) % 2) ? 1.0 : 0.15; amber.material.color.setHex((Math.floor(t * 2) % 2) ? 0xffb020 : 0x553308);
+      ag.material.uniforms.uI.value = (Math.floor(t * 2) % 2) ? 1.0 : 0.15; amber.material.emissive.setHex((Math.floor(t * 2) % 2) ? 0xffb020 : 0x553308);
       g.position.y = (g.userData.baseY ?? 0) + Math.sin(t * 40) * 0.0015 * flick;                               // idle shudder
       for (const p of puffs) {
         const was = p.age; p.age += dt;

@@ -17,6 +17,16 @@ On macOS/Linux (or Windows with Python), `python3 -m http.server 8080` also work
 - `src/world.js` terrain/sky/lights · `src/snow.js` streaks + ground blizzard · `src/post.js` bloom/grain/vignette
 - `src/tractor.js`, `src/station.js`, `src/props.js` assets · `src/rig.js` camera · `src/audio.js` sound + narration
 
+## Rendering
+
+The bundled 1K HDRI is [Snow Field 2 by Sergej Majboroda](https://polyhaven.com/a/snow_field_2) (CC0). Three.js prefilters it for diffuse lighting and roughness-dependent reflections. The parked tractor also gets a local reflection probe on Medium and High. The sky dome stays visible through the storm.
+
+- `src/lighting.js` controls the environment and cached directional shadows. Rebuild the shadow map if moving large static objects at runtime.
+- `src/surfaces.js` derives normal and roughness maps for solid materials. Snow streaks, mist and glows use transparent shaders.
+- `src/temporal.js` resolves contact shade, camera and flag motion, temporal AA and shutter blur before bloom and AgX output in `src/post.js`.
+
+Low skips temporal passes and bloom. Devices without half-float render targets use hemisphere lighting and an 8-bit target for the final lens pass.
+
 ## Optional ElevenLabs narration
 In the browser console: `localStorage.elevenKey = 'YOUR_KEY'` (optional `localStorage.elevenVoice = '<voice id>'`). Falls back to browser speech.
 

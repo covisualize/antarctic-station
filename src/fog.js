@@ -51,15 +51,17 @@ THREE.ShaderChunk.fog_fragment = /* glsl */ `
   vec3 fq = vWPos * 0.045 + uFogWind * uFogTime * 0.012;
   float gustN = fogNoise( fq ) * 0.65 + fogNoise( fq * 2.4 + 5.2 ) * 0.35;
   float bank = mix( 0.72, 1.75, gustN );
-  // Ground blizzard: several times denser below the knee, gone by about 1.8 m.
-  float knee = 1.0 - smoothstep( 0.25, 1.75, vWPos.y );
-  float blizzard = 1.0 + knee * knee * 5.0;
-  // Hold the haze back inside ~6 m so a door close to the lens keeps its colour.
-  float held = smoothstep( 1.6, 6.0, vFogDepth );
-  float tau = fogDensity * bank * blizzard * vFogDepth * held;
-  float fogFactor = 1.0 - exp( -tau );
-  vec3 air = fogColor * 1.22;
-  gl_FragColor.rgb = mix( gl_FragColor.rgb, air, fogFactor );
+  // Integrate the shallow drifting layer along the sight line (Simpson rule).
+  vec3 ray = vWPos - cameraPosition;
+  float distanceToEye = length( ray );
+  vec3 heights = vec3( cameraPosition.y, cameraPosition.y + ray.y * 0.5, vWPos.y );
+  vec3 drift = 1.0 - smoothstep( vec3( 0.15 ), vec3( 1.55 ), heights );
+  float ground = dot( drift * drift, vec3( 1.0, 4.0, 1.0 ) ) / 6.0;
+  float tau = fogDensity * bank * ( 0.62 + 2.25 * ground ) * max( distanceToEye - 2.0, 0.0 ) * smoothstep( 0.0, 12.0, distanceToEye );
+  vec3 direction = ray / max( distanceToEye, 0.001 );
+  float forwardScatter = pow( max( dot( direction, normalize( vec3(32,75,26) ) ), 0.0 ), 8.0 );
+  vec3 air = fogColor * vec3( 1.02, 1.06, 1.10 ) + vec3(0.24,0.20,0.15) * forwardScatter;
+  gl_FragColor.rgb = mix( air, gl_FragColor.rgb, exp( -tau ) );
 #endif`;
 
 /** Near-white air. Brightened again in the fog shader so it stays white after the filmic curve. */

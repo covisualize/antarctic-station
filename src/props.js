@@ -8,7 +8,7 @@ export function createProps(scene, world) {
   const steel = snowify(std(0x767d83, { roughness: 0.45, metalness: 0.8 }), 0.7);
   const dark = snowify(std(0x24282c, { roughness: 0.8, metalness: 0.2 }), 0.6);
   const yellow = snowify(std(0xe0a312, { roughness: 0.5, metalness: 0.4 }), 0.85);
-  const lampMat = new THREE.MeshStandardMaterial({ color: 0x3a342c, emissive: 0xfff0c4, emissiveIntensity: 0.45, roughness: 0.5 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0x3a342c, emissive: 0xfff0c4, emissiveIntensity: 3.2, roughness: 0.5 });
   const place = (g, x, z, ry = 0) => { g.position.set(x, hAt(x, z), z); g.rotation.y = ry; scene.add(g); g.traverse(o => { if (o.isMesh && o.material.type !== 'ShaderMaterial') o.castShadow = o.receiveShadow = true; }); return g; };
 
   // fuel tanks
@@ -51,6 +51,7 @@ export function createProps(scene, world) {
     cyl(0.035, 2.4, poleMat, 0, 1.2, 0, g, 6);
     cyl(0.036, 0.3, snowify(std(0xd23a1c), 0.5), 0, 2.2, 0, g, 6);
     const f = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), flagMat); f.position.set(0.27, 2.15, 0); g.add(f);
+    f.userData.dynamicFlag = true;
     flags.push({ f, ph: p.x }); place(g, p.x, p.z);
   }
   {

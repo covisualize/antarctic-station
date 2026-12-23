@@ -14,8 +14,8 @@ export function createStation(scene, hAt) {
     g.fillStyle = '#e39a45'; g.fillRect(w * 0.08, h * 0.08, w * 0.84, h * 0.84);
     g.fillStyle = '#fff1cc'; g.fillRect(w * 0.28, h * 0.22, w * 0.44, h * 0.5);
   });
-  const winMat = new THREE.MeshStandardMaterial({ map: winTex, emissive: 0xffb060, emissiveMap: winTex, emissiveIntensity: 0.85, roughness: 0.6, metalness: 0 });
-  const wireMat = new THREE.MeshBasicMaterial({ color: 0x555b60 });
+  const winMat = new THREE.MeshStandardMaterial({ map: winTex, emissive: 0xffb060, emissiveMap: winTex, emissiveIntensity: 1.7, roughness: 0.19, metalness: 0 });
+  const wireMat = std(0x555b60, { metalness: 0.85 });
   const cor = corrugated();
 
   function module(x, z, w, d, color, rot = 0) {
@@ -85,7 +85,7 @@ export function createStation(scene, hAt) {
     cyl(0.3, h, steel, 0, h / 2, 0, g, 10, 0.18);
     for (const hh of [h * 0.5, h * 0.8]) { box(2.2, 0.08, 0.08, steel, 0, hh, 0, g); box(0.08, 0.08, 2.2, steel, 0, hh, 0, g); }
     const dish = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 8, 0, Math.PI * 2, 0, Math.PI / 3), roofMat); dish.position.set(0.6, h * 0.65, 0); dish.rotation.z = -1.9; g.add(dish);
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a10 })); b.position.y = h + 0.1; g.add(b);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), std(0x350902, { emissive: 0xff2a10, emissiveIntensity: 4 })); b.position.y = h + 0.1; g.add(b);
     const bg = glow(1.2, 0xff3a1a, 0.6); bg.position.y = h + 0.1; g.add(bg); beacons.push({ b, bg, ph: x });
     g.position.set(x, y0, z); root.add(g);
     for (let i = 0; i < 4; i++) {
@@ -102,6 +102,6 @@ export function createStation(scene, hAt) {
   scene.add(root);
   return {
     obstacles,
-    update(t) { for (const k of beacons) { const on = Math.sin(t * 3 + k.ph) > 0.2; k.b.material.color.setHex(on ? 0xff2a10 : 0x330a05); k.bg.material.uniforms.uI.value = on ? 1 : 0.05; } },
+    update(t) { for (const k of beacons) { const on = Math.sin(t * 3 + k.ph) > 0.2; k.b.material.emissive.setHex(on ? 0xff2a10 : 0x330a05); k.bg.material.uniforms.uI.value = on ? 1 : 0.05; } },
   };
 }

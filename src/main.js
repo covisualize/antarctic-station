@@ -178,7 +178,10 @@ function frame() {
   if (!shot && time > nextLine) { nextLine = time + 14; narrate(); }
   post.setTime(time); post.render(dt);
 }
-await environment;
 setQuality(level);
 frame();
 window.__ready = true;
+// Let the tour run under hemisphere lighting while the optional panorama loads.
+environment.then(() => {
+  if (scene.environment) setQuality(level);
+});

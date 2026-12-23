@@ -144,7 +144,10 @@ const setQuality = n => {
   qual.textContent = 'Quality: ' + QNAMES[level];
 };
 qual.addEventListener('click', e => { e.stopPropagation(); setQuality(level - 1); });
-addEventListener('keydown', e => { if (e.code === 'KeyQ') setQuality(level - 1); });
+addEventListener('keydown', e => {
+  if (e.code === 'KeyQ') setQuality(level - 1);
+  if (e.key === 'Escape' && document.pointerLockElement === canvas) document.exitPointerLock();
+});
 if (shot) { start.hidden = true; document.querySelectorAll('#hud,#credit').forEach(n => (n.style.display = 'none')); }
 
 /* narration */
